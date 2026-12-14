@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "ame": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797208664,
+        "narHash": "sha256-sU5XxCsvdVmpIv97I9qEfiKN+K1Dpw6gNyAj0jcnTM0=",
+        "owner": "blockgameentity",
+        "repo": "ame",
+        "rev": "b1961300f219efadc450c268702d2e7144a3213b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "ame",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1796840808,
+        "narHash": "sha256-CiN1yJeCXmymj87irCF6TEvUCqZU7dRwN0C91bQ5t/Y=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "a349d4b3ce421fa2a68b233bf13609665ebf0884",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ame": "ame",
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

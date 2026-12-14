@@ -1,0 +1,24 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: >-
+          cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Evaluate
+        run: nix flake check --no-build
+      - name: Build every Linux package (cached ones are fetched)
+        run: nix build -L --no-link $(nix eval --json .#packages.x86_64-linux --apply builtins.attrNames | jq -r '.[] | ".#packages.x86_64-linux." + .')

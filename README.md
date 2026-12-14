@@ -1,0 +1,34 @@
+# desu's packages
+
+Software I use and maintain outside nixpkgs, as a flake, with a binary cache.
+Browse them at **https://nix.desu.re**.
+
+| package | what |
+|---|---|
+| `alcom` | ALCOM, the VRChat Creator Companion alternative (vrc-get GUI) |
+| `ame` | live wallpaper: the real moon over a ray-traced night sea ([repo](https://github.com/blockgameentity/ame)) |
+| `limusic` | native YouTube Music client (Linux and macOS) |
+| `mutq` | queue of cargo-mutants passes that end in test-fixing pull requests |
+| `vrcx-0` | VRChat companion app |
+| `wayfire` | Wayfire 0.11 with a few patches (nixpkgs ships 0.10) |
+
+## Use
+
+```sh
+nix run github:blockgameentity/pkgs#limusic
+```
+
+The binary cache and its key are on https://nix.desu.re.
+
+In a flake, as an overlay (`pkgs.desu.<name>`, built against your nixpkgs, so
+the cache only has the versions built against this flake's own lock):
+
+```nix
+inputs.desu-pkgs.url = "github:blockgameentity/pkgs";
+# ...
+nixpkgs.overlays = [ inputs.desu-pkgs.overlays.default ];
+environment.systemPackages = [ pkgs.desu.limusic ];
+```
+
+The cache is refilled every night from `main`. Updates come from the weekly
+`update` workflow (nix-update), one pull request per package.
