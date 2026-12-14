@@ -8,7 +8,7 @@ Browse them at **https://nix.desu.re**.
 | `alcom` | ALCOM, the VRChat Creator Companion alternative (vrc-get GUI) |
 | `ame` | live wallpaper: the real moon over a ray-traced night sea ([repo](https://github.com/blockgameentity/ame)) |
 | `limusic` | native YouTube Music client (Linux and macOS) |
-| `mutq` | queue of cargo-mutants passes that end in test-fixing pull requests |
+| `hub` | one command for all of my machines, and `mutq`, its mutation-testing queue ([repo](https://github.com/blockgameentity/hub)) |
 | `vrcx-0` | VRChat companion app |
 | `wayfire` | Wayfire 0.11 with a few patches (nixpkgs ships 0.10) |
 

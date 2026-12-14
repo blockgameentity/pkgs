@@ -20,6 +20,26 @@
         "type": "github"
       }
     },
+    "hub": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797215125,
+        "narHash": "sha256-q/8y/spPX+kBMTwPXBVii7uCNLAMpM827iY8w0Du3Xs=",
+        "owner": "blockgameentity",
+        "repo": "hub",
+        "rev": "bf8f738890e2acd94adf866c76a4b62394496525",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "hub",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1796840808,
@@ -39,6 +59,7 @@
     "root": {
       "inputs": {
         "ame": "ame",
+        "hub": "hub",
         "nixpkgs": "nixpkgs"
       }
     }

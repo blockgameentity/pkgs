@@ -16,10 +16,20 @@
       url = "github:blockgameentity/ame";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # hub (and mutq, its queue): its own repo too.
+    hub = {
+      url = "github:blockgameentity/hub";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    { self, nixpkgs, ame }:
+    {
+      self,
+      nixpkgs,
+      ame,
+      hub,
+    }:
     let
       inherit (nixpkgs) lib;
       systems = [
@@ -32,7 +42,7 @@
         alcom = pkgs.callPackage ./pkgs/alcom/package.nix { };
         ame = pkgs.callPackage "${ame}/package.nix" { };
         limusic = pkgs.callPackage ./pkgs/limusic/package.nix { };
-        mutq = pkgs.callPackage ./pkgs/mutq/package.nix { };
+        hub = pkgs.callPackage "${hub}/package.nix" { };
         vrcx-0 = pkgs.callPackage ./pkgs/vrcx-0/package.nix { };
         wayfire = pkgs.callPackage ./pkgs/wayfire/package.nix { };
       };
@@ -49,7 +59,7 @@
         let
           all = packagesFor pkgs;
         in
-        if pkgs.stdenv.hostPlatform.isDarwin then { inherit (all) limusic mutq; } else all
+        if pkgs.stdenv.hostPlatform.isDarwin then { inherit (all) hub limusic; } else all
       );
 
       checks = self.packages;

@@ -3,7 +3,7 @@ name: update
 # Weekly update PRs, built on GitHub's runners: flake.lock, and the packages
 # that follow upstream releases via nix-update (which also recomputes their
 # dependency hashes). Not tracked: wayfire (patched; follows a pinned tag),
-# mutq (developed here), ame (its own repo; follows through flake.lock).
+# hub and ame (their own repos; they follow through flake.lock).
 #
 # Pull requests opened with the default GITHUB_TOKEN do not trigger other
 # workflows; add a fine-grained token with Contents and Pull requests write
