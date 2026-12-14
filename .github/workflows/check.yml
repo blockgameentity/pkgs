@@ -18,6 +18,8 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+            extra-substituters = https://nix.desu.re/desu
+            extra-trusted-public-keys = desu:hGuTEgUS2RSA7zMvzOjAqHYNV3LUs6gZGym8Lkdkcck=
       - name: Evaluate
         run: nix flake check --no-build
       - name: Build every Linux package (cached ones are fetched)

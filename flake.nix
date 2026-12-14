@@ -1,6 +1,13 @@
 {
   description = "desu's packages: software I use and maintain outside nixpkgs, with a binary cache at nix.desu.re";
 
+  # The public cache. Nix asks before it uses a flake's nixConfig; accept it
+  # (or add both lines to nix.conf) and nothing here is built locally.
+  nixConfig = {
+    extra-substituters = [ "https://nix.desu.re/desu" ];
+    extra-trusted-public-keys = [ "desu:hGuTEgUS2RSA7zMvzOjAqHYNV3LUs6gZGym8Lkdkcck=" ];
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # The live wallpaper keeps its own repo; built here from its package.nix

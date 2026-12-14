@@ -18,7 +18,13 @@ Browse them at **https://nix.desu.re**.
 nix run github:blockgameentity/pkgs#limusic
 ```
 
-The binary cache and its key are on https://nix.desu.re.
+Nix offers the cache from this flake's `nixConfig`; say yes. To use it
+everywhere, add to `nix.conf` (or `nix.settings` on NixOS):
+
+```
+extra-substituters = https://nix.desu.re/desu
+extra-trusted-public-keys = desu:hGuTEgUS2RSA7zMvzOjAqHYNV3LUs6gZGym8Lkdkcck=
+```
 
 In a flake, as an overlay (`pkgs.desu.<name>`, built against your nixpkgs, so
 the cache only has the versions built against this flake's own lock):
