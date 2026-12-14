@@ -36,5 +36,7 @@ nixpkgs.overlays = [ inputs.desu-pkgs.overlays.default ];
 environment.systemPackages = [ pkgs.desu.limusic ];
 ```
 
-The cache is refilled every night from `main`. Updates come from the weekly
-`update` workflow (nix-update), one pull request per package.
+The cache is refilled every night from `main`. Updates land on `main` by
+themselves, no pull requests (`update` workflow): hub and ame within 15
+minutes of a push, every other input and the nix-update packages daily. Each
+is built first and left out if it fails.

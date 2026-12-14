@@ -1,113 +1,161 @@
 name: update
 
-# Weekly update PRs, built on GitHub's runners: flake.lock, and the packages
-# that follow upstream releases via nix-update (which also recomputes their
-# dependency hashes). Not tracked: wayfire (patched; follows a pinned tag),
-# hub and ame (their own repos; they follow through flake.lock).
+# Updates go straight to main, no pull requests. Each one is built on GitHub's
+# runner first and lands only if that passes: one that fails is left out (and
+# the run fails, so GitHub says so), the others still land.
 #
-# Pull requests opened with the default GITHUB_TOKEN do not trigger other
-# workflows; add a fine-grained token with Contents and Pull requests write
-# access as the UPDATE_PR_TOKEN secret to have `check` run on them.
+#   every 15 min  hub and ame (our own repos) as soon as they move. A cheap
+#                 `git ls-remote` first; Nix runs only when one has moved.
+#   daily         every flake input (nixpkgs too), then the packages that
+#                 follow upstream releases via nix-update (which also
+#                 recomputes their dependency hashes). Not tracked: wayfire
+#                 (patched; follows a pinned tag).
+#
+# Pushed with the default GITHUB_TOKEN, these commits do not start `check`:
+# every package an update touches was already built here.
 
 on:
   schedule:
-    - cron: "17 4 * * 1"  # Mondays 04:17 UTC
+    - cron: "*/15 * * * *"  # own: hub, ame
+    - cron: "17 4 * * *"    # all: daily 04:17 UTC
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "own (hub, ame) or all (every input and nix-update)"
+        type: choice
+        options: [own, all]
+        default: own
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: update
   cancel-in-progress: false
 
 jobs:
-  flake-lock:
+  update:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 150
+    env:
+      SCOPE: >-
+        ${{ (github.event.schedule == '17 4 * * *' || inputs.scope == 'all')
+            && 'all' || 'own' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
-          persist-credentials: false
-      - uses: >-
-          cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
-        with:
-          extra_nix_config: |
-            experimental-features = nix-command flakes
-            access-tokens = github.com=${{ github.token }}
-      - name: Update the inputs and evaluate
-        id: update
-        run: |
-          nix flake update
-          nix flake check --no-build
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8.1.3
-        with:
-          token: ${{ secrets.UPDATE_PR_TOKEN || github.token }}
-          branch: update/flake-lock
-          delete-branch: true
-          commit-message: "flake.lock: update"
-          title: "flake.lock: update"
-          body: Automated `nix flake update`; `nix flake check --no-build` passed.
-          labels: dependencies
+          fetch-depth: 0
 
-  packages:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - attr: limusic
-          - attr: vrcx-0
-          # ALCOM: follow the GUI's beta releases (tags gui-v<version>); the
-          # repository also tags the vrc-get CLI, which the regex excludes.
-          - attr: alcom
-            version: unstable
-            regex: "gui-v(.*)"
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-        with:
-          persist-credentials: false
+      - name: Anything new?
+        id: new
+        run: |
+          if [ "$SCOPE" = all ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          go=false
+          for input in hub ame; do
+            node=$(jq -r --arg i "$input" '.nodes.root.inputs[$i]' flake.lock)
+            read -r owner repo rev < <(jq -r --arg n "$node" \
+              '.nodes[$n].locked | "\(.owner) \(.repo) \(.rev)"' flake.lock)
+            head=$(git ls-remote "https://github.com/$owner/$repo" HEAD | cut -f1)
+            echo "$input: locked ${rev:0:7}, upstream ${head:0:7}"
+            if [ -n "$head" ] && [ "$head" != "$rev" ]; then go=true; fi
+          done
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+
       - uses: >-
           cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086
+        if: steps.new.outputs.go == 'true'
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
             access-tokens = github.com=${{ github.token }}
-      - name: Update and build ${{ matrix.attr }}
-        id: update
+            extra-substituters = https://nix.desu.re/desu
+            extra-trusted-public-keys = desu:hGuTEgUS2RSA7zMvzOjAqHYNV3LUs6gZGym8Lkdkcck=
+
+      - name: Update, build, commit, push
+        if: steps.new.outputs.go == 'true'
         env:
-          ATTR: ${{ matrix.attr }}
-          VERSION: ${{ matrix.version }}
-          REGEX: ${{ matrix.regex }}
           GITHUB_TOKEN: ${{ github.token }}  # GitHub API rate limit for release lookups
         run: |
-          old=$(nix eval --raw ".#packages.x86_64-linux.$ATTR.version")
-          args=(--flake "$ATTR" --build)
-          if [ -n "$VERSION" ]; then args+=("--version=$VERSION"); fi
-          if [ -n "$REGEX" ]; then args+=(--version-regex "$REGEX" --use-github-releases); fi
-          nix run nixpkgs#nix-update -- "${args[@]}"
-          new=$(nix eval --raw ".#packages.x86_64-linux.$ATTR.version")
-          # limusic also has a macOS bundle (pkgs/limusic/package.nix), whose hash
-          # nix-update cannot see from this Linux runner.
-          if [ "$ATTR" = limusic ] && [ "$new" != "$old" ]; then
-            url="https://github.com/SimoHypers/limusic/releases/download/v$new/limusic_${new}_aarch64.app.tar.gz"
-            hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
-            sed -i "s|darwinHash = \".*\";|darwinHash = \"$hash\";|" pkgs/limusic/package.nix
-          fi
-          echo "old=$old" >> "$GITHUB_OUTPUT"
-          echo "new=$new" >> "$GITHUB_OUTPUT"
-      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8.1.3
-        if: steps.update.outputs.old != steps.update.outputs.new
-        with:
-          token: ${{ secrets.UPDATE_PR_TOKEN || github.token }}
-          branch: update/${{ matrix.attr }}
-          delete-branch: true
-          commit-message: "${{ matrix.attr }}: ${{ steps.update.outputs.old }} -> ${{ steps.update.outputs.new }}"
-          title: "${{ matrix.attr }}: ${{ steps.update.outputs.old }} -> ${{ steps.update.outputs.new }}"
-          body: |
-            Automated by `nix-update`. The package was **built** on the runner,
-            including its tests.
-          labels: dependencies
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          failed=()
 
+          rev() { jq -r --arg i "$1" '.nodes[.nodes.root.inputs[$i]].locked.rev // empty' flake.lock; }
+          linux_packages() {
+            nix eval --json .#packages.x86_64-linux --apply builtins.attrNames \
+              | jq -r '.[] | ".#packages.x86_64-linux." + .'
+          }
+
+          # Our own repos: one commit each, with the package built.
+          for input in hub ame; do
+            old=$(rev "$input")
+            nix flake update "$input"
+            new=$(rev "$input")
+            [ "$old" = "$new" ] && continue
+            if nix flake check --no-build && nix build -L --no-link ".#packages.x86_64-linux.$input"; then
+              git commit -q -m "$input: ${old:0:7} -> ${new:0:7}" \
+                -m "https://github.com/blockgameentity/$input/compare/$old...$new" flake.lock
+            else
+              git checkout -- flake.lock
+              failed+=("$input")
+            fi
+          done
+
+          if [ "$SCOPE" = all ]; then
+            # Every other input (nixpkgs): everything Linux built.
+            nix flake update
+            if ! git diff --quiet flake.lock; then
+              mapfile -t everything < <(linux_packages)
+              if nix flake check --no-build && nix build -L --no-link "${everything[@]}"; then
+                git commit -q -m "flake.lock: update" flake.lock
+              else
+                git checkout -- flake.lock
+                failed+=(flake.lock)
+              fi
+            fi
+
+            # Packages that follow upstream releases: attr, version, regex.
+            # ALCOM: the GUI's beta releases (tags gui-v<version>); the
+            # repository also tags the vrc-get CLI, which the regex excludes.
+            while read -r attr version regex; do
+              old=$(nix eval --raw ".#packages.x86_64-linux.$attr.version")
+              args=(--flake "$attr" --build)
+              [ "$version" != - ] && args+=("--version=$version")
+              [ "$regex" != - ] && args+=(--version-regex "$regex" --use-github-releases)
+              if ! nix run nixpkgs#nix-update -- "${args[@]}"; then
+                git checkout -- .
+                failed+=("$attr")
+                continue
+              fi
+              new=$(nix eval --raw ".#packages.x86_64-linux.$attr.version")
+              if [ "$old" = "$new" ]; then git checkout -- .; continue; fi
+              # limusic also has a macOS bundle (pkgs/limusic/package.nix),
+              # whose hash nix-update cannot see from this Linux runner.
+              if [ "$attr" = limusic ]; then
+                url="https://github.com/SimoHypers/limusic/releases/download/v$new/limusic_${new}_aarch64.app.tar.gz"
+                hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
+                sed -i "s|darwinHash = \".*\";|darwinHash = \"$hash\";|" pkgs/limusic/package.nix
+              fi
+              git add -A pkgs
+              git commit -q -m "$attr: $old -> $new"
+            done <<'EOF'
+          limusic - -
+          vrcx-0 - -
+          alcom unstable gui-v(.*)
+          EOF
+          fi
+
+          # Land what passed; someone may have pushed meanwhile.
+          if [ "$(git rev-list --count origin/main..HEAD)" -gt 0 ]; then
+            git log --oneline origin/main..HEAD
+            for try in 1 2 3; do
+              git push origin HEAD:main && break
+              [ "$try" = 3 ] && exit 1
+              git pull --rebase origin main
+            done
+          fi
+
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "::error::left out (did not build): ${failed[*]}"
+            exit 1
+          fi
