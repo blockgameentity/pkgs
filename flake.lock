@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797250864,
-        "narHash": "sha256-3Ht/qZ4qvLbF0FTQIvfQ3d5ElPV5Ko9RzBrxxXIo2Xk=",
+        "lastModified": 1797272185,
+        "narHash": "sha256-EvYFk/O20od2tPloe7sjG59sdgNj4VFGqYh+8RzhDsE=",
         "owner": "blockgameentity",
         "repo": "ame",
-        "rev": "78ed7b288e759132cf15889d42857a3916bbf340",
+        "rev": "6c4f2e0a882ccbbeaef766687ea79b6c371f17a8",
         "type": "github"
       },
       "original": {
