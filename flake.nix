@@ -39,7 +39,14 @@
       # Every package, built from a given package set: this flake's nixpkgs for
       # `packages`, the user's own for `overlays.default`.
       packagesFor = pkgs: {
-        alcom = pkgs.callPackage ./pkgs/alcom/package.nix { };
+        # ALCOM 1.2.0-beta.7 implements a trait for `!`, which needs Rust 1.100
+        # (it stabilized the never type). Until the package set's default rustc
+        # gets there, build it with 1.100 when the set has it.
+        alcom = pkgs.callPackage ./pkgs/alcom/package.nix (
+          lib.optionalAttrs (lib.versionOlder pkgs.rustc.version "1.100" && pkgs ? rustPackages_1_100) {
+            inherit (pkgs.rustPackages_1_100) rustPlatform;
+          }
+        );
         ame = pkgs.callPackage "${ame}/package.nix" { };
         limusic = pkgs.callPackage ./pkgs/limusic/package.nix { };
         hub = pkgs.callPackage "${hub}/package.nix" { };

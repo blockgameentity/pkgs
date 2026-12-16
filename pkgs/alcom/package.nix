@@ -24,12 +24,12 @@ let
 in
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "alcom";
-  version = "1.2.0-beta.6";
+  version = "1.2.0-beta.7";
   src = fetchFromGitHub {
     owner = "vrc-get";
     repo = "vrc-get";
     tag = "gui-v${finalAttrs.version}";
-    hash = "sha256-jM20AybgMKm77HwxTX+TSyy65gV7U0vd3CxBhJxMYBo=";
+    hash = "sha256-kLd197LCO/6GAlsyrbScLmm3vQDKo3OqsAa5+FkUW18=";
   };
 
   nativeBuildInputs = [
@@ -53,7 +53,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     webkitgtk_4_1
   ];
 
-  cargoHash = "sha256-aSvnZWUuSQZVw+loJY3cCXtA/aLQcbkTOR9kFf5+5VA=";
+  cargoHash = "sha256-3GlBwKY4qptjWJQ1qmtsV8tgAbpoisQ/qKM0LOVLVsA=";
   buildFeatures = [ "no-self-updater" ];
   # 1.2.0-beta.6 pairs the tauri crate 2.12.7 with @tauri-apps/api 2.13.0.
   # Upstream's releases are built by `cargo xtask build-alcom`, which does not
@@ -79,7 +79,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     name = "${finalAttrs.pname}-${finalAttrs.version}-npm-deps";
     inherit (finalAttrs) src;
     sourceRoot = "${finalAttrs.src.name}/${subdir}";
-    hash = "sha256-U60iBnOpDi+Il+G8dWQ1PyAwI4xu412J8PbJXyyam6g=";
+    hash = "sha256-dTuj4a4byy9Lmn4u2P83aQyytv1JQD+kqsb8UCus2ls=";
   };
   npmRoot = subdir;
 
