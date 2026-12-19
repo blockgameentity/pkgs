@@ -6,7 +6,9 @@ name: update
 #
 #   every 15 min  hub and ame (our own repos) as soon as they move. A cheap
 #                 `git ls-remote` first; Nix runs only when one has moved.
-#   daily         every flake input (nixpkgs too), then the packages that
+#   daily         icebreak (desicebreak/icebreak; a long build, so once a day
+#                 rather than on every push), every other flake input
+#                 (nixpkgs too), then the packages that
 #                 follow upstream releases via nix-update (which also
 #                 recomputes their dependency hashes). Not tracked: wayfire
 #                 (patched; follows a pinned tag).
@@ -81,20 +83,24 @@ jobs:
           failed=()
 
           rev() { jq -r --arg i "$1" '.nodes[.nodes.root.inputs[$i]].locked.rev // empty' flake.lock; }
+          owner() { jq -r --arg i "$1" '.nodes[.nodes.root.inputs[$i]].locked.owner // empty' flake.lock; }
           linux_packages() {
             nix eval --json .#packages.x86_64-linux --apply builtins.attrNames \
               | jq -r '.[] | ".#packages.x86_64-linux." + .'
           }
 
-          # Our own repos: one commit each, with the package built.
-          for input in hub ame; do
+          # Our own repos: one commit each, with the package built. Icebreak only
+          # in the daily run: its build is long, and it moves many times a day.
+          own=(hub ame)
+          [ "$SCOPE" = all ] && own+=(icebreak)
+          for input in "${own[@]}"; do
             old=$(rev "$input")
             nix flake update "$input"
             new=$(rev "$input")
             [ "$old" = "$new" ] && continue
             if nix flake check --no-build && nix build -L --no-link ".#packages.x86_64-linux.$input"; then
               git commit -q -m "$input: ${old:0:7} -> ${new:0:7}" \
-                -m "https://github.com/blockgameentity/$input/compare/$old...$new" flake.lock
+                -m "https://github.com/$(owner "$input")/$input/compare/$old...$new" flake.lock
             else
               git checkout -- flake.lock
               failed+=("$input")

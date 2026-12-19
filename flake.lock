@@ -40,6 +40,27 @@
         "type": "github"
       }
     },
+    "icebreak": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1797602679,
+        "narHash": "sha256-rzhoM6osg3o0LsBsC8/OmbH6YKl1LRVLSIq5iTzoS6I=",
+        "owner": "desicebreak",
+        "repo": "icebreak",
+        "rev": "839e59658021a6cbdbc5e473486874537cf14836",
+        "type": "github"
+      },
+      "original": {
+        "owner": "desicebreak",
+        "repo": "icebreak",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797460341,
@@ -60,7 +81,29 @@
       "inputs": {
         "ame": "ame",
         "hub": "hub",
+        "icebreak": "icebreak",
         "nixpkgs": "nixpkgs"
+      }
+    },
+    "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "icebreak",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
       }
     }
   },

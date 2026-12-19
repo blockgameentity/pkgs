@@ -9,6 +9,7 @@ Browse them at **https://nix.desu.re**.
 | `ame` | live wallpaper: the real moon over a ray-traced night sea ([repo](https://github.com/blockgameentity/ame)) |
 | `limusic` | native YouTube Music client (Linux and macOS) |
 | `hub` | one command for all of my machines, and `mutq`, its mutation-testing queue ([repo](https://github.com/blockgameentity/hub)) |
+| `icebreak` | native Discord client (Linux; [repo](https://github.com/desicebreak/icebreak)) |
 | `vrcx-0` | VRChat companion app |
 | `wayfire` | Wayfire 0.11 with a few patches (nixpkgs ships 0.10) |
 
@@ -38,5 +39,5 @@ environment.systemPackages = [ pkgs.desu.limusic ];
 
 The cache is refilled every night from `main`. Updates land on `main` by
 themselves, no pull requests (`update` workflow): hub and ame within 15
-minutes of a push, every other input and the nix-update packages daily. Each
-is built first and left out if it fails.
+minutes of a push; icebreak, every other input and the nix-update packages
+daily. Each is built first and left out if it fails.

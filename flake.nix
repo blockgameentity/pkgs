@@ -21,6 +21,12 @@
       url = "github:blockgameentity/hub";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Icebreak, the Discord client: its own repo (desicebreak/icebreak), built from
+    # its nix/package.nix with the Rust toolchain its rust-toolchain.toml pins.
+    icebreak = {
+      url = "github:desicebreak/icebreak";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
@@ -29,6 +35,7 @@
       nixpkgs,
       ame,
       hub,
+      icebreak,
     }:
     let
       inherit (nixpkgs) lib;
@@ -50,6 +57,17 @@
         ame = pkgs.callPackage "${ame}/package.nix" { };
         limusic = pkgs.callPackage ./pkgs/limusic/package.nix { };
         hub = pkgs.callPackage "${hub}/package.nix" { };
+        # Its package takes a package set with rust-overlay, and the commit and day
+        # it is built from, which it shows in Settings and `--version`.
+        icebreak = import "${icebreak}/nix/package.nix" {
+          pkgs = pkgs.extend icebreak.inputs.rust-overlay.overlays.default;
+          commit = icebreak.rev;
+          date =
+            let
+              d = icebreak.lastModifiedDate;
+            in
+            "${builtins.substring 0 4 d}-${builtins.substring 4 2 d}-${builtins.substring 6 2 d}";
+        };
         vrcx-0 = pkgs.callPackage ./pkgs/vrcx-0/package.nix { };
         wayfire = pkgs.callPackage ./pkgs/wayfire/package.nix { };
       };
@@ -60,7 +78,8 @@
       # the same name (wayfire here is 0.11 with patches, not nixpkgs' 0.10).
       overlays.default = final: _prev: { desu = packagesFor final; };
 
-      # Linux gets everything; macOS the two that build there.
+      # Linux gets everything; macOS the two that build there (Icebreak is Linux-only
+      # for now).
       packages = forAll (
         pkgs:
         let
