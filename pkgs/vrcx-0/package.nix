@@ -12,10 +12,10 @@
   fetchurl,
 }: let
   pname = "vrcx-0";
-  version = "2.37.0";
+  version = "2.38.0";
   src = fetchurl {
     url = "https://github.com/Map1en/VRCX-0/releases/download/v${version}/VRCX-0_${version}_linux_x86_64.AppImage";
-    hash = "sha256-V2Y7V4i1cfujES3LqkW6Icqq3UUcz8tx/YZPgLkYtqg=";
+    hash = "sha256-0Weyq/Ed9C/z+PAUwu/Hqy6TOaueFfF9/x6w2j0zAWU=";
   };
   contents = appimageTools.extract { inherit pname version src; };
 in
