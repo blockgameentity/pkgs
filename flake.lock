@@ -48,11 +48,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798018433,
-        "narHash": "sha256-dr7ibwgJqNzF/WFsXZvpcTG7oAqHv3DLBBUJjF6jpXo=",
+        "lastModified": 1798104311,
+        "narHash": "sha256-e/5QzmY1cmQeQi3cXv3mSLJuq/NtXy782YpUh5InI8w=",
         "owner": "desicebreak",
         "repo": "icebreak",
-        "rev": "0aa33cbfeb07738dadd6c7fb11247c00999e20e8",
+        "rev": "455a94afb86575e609d0098280eda73033220aa3",
         "type": "github"
       },
       "original": {
