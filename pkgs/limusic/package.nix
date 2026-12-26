@@ -17,8 +17,8 @@
   fetchurl,
 }: let
   pname = "limusic";
-  version = "1.5.0";
-  darwinHash = "sha256-0W+SPz8rHL9rHPn6fPNmlZdxbKWcfp9WOj7a0k/0/BU=";
+  version = "2.0.0";
+  darwinHash = "sha256-pcWzXG/DwIHev3VvnCdardxtaaVJo1HCfRxu3vrj1W8=";
   meta = {
     description = "Feature rich, native desktop YouTube Music client";
     homepage = "https://github.com/SimoHypers/limusic";
@@ -29,7 +29,7 @@
   };
   src = fetchurl {
     url = "https://github.com/SimoHypers/limusic/releases/download/v${version}/limusic_${version}_amd64.AppImage";
-    hash = "sha256-RutvHVnzA6bzR9mCs/8pHlctHFvbxXEYXGjp0tIlXtQ=";
+    hash = "sha256-EAEjlwTgug/uL3dpIzA6crzK00YPVsg8BJpkC1fdCDs=";
   };
   contents = appimageTools.extract { inherit pname version src; };
 
