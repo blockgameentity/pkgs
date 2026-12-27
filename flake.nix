@@ -75,7 +75,7 @@
     in
     {
       # `pkgs.desu.<name>`: namespaced, so nothing shadows a nixpkgs package of
-      # the same name (wayfire here is 0.11 with patches, not nixpkgs' 0.10).
+      # the same name (wayfire here is upstream master with patches, not nixpkgs' 0.10).
       overlays.default = final: _prev: { desu = packagesFor final; };
 
       # Linux gets everything; macOS the two that build there (Icebreak is Linux-only

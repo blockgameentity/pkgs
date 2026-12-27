@@ -11,7 +11,7 @@ Browse them at **https://nix.desu.re**.
 | `hub` | one command for all of my machines, and `mutq`, its mutation-testing queue ([repo](https://github.com/blockgameentity/hub)) |
 | `icebreak` | native Discord client (Linux; [repo](https://github.com/desicebreak/icebreak)) |
 | `vrcx-0` | VRChat companion app |
-| `wayfire` | Wayfire 0.11 with a few patches (nixpkgs ships 0.10) |
+| `wayfire` | Wayfire master with a few patches (nixpkgs ships 0.10) |
 
 ## Use
 

@@ -1,6 +1,135 @@
+diff --git a/metadata/decoration.xml b/metadata/decoration.xml
+index 7a5f0245..ceea0948 100644
+--- a/metadata/decoration.xml
++++ b/metadata/decoration.xml
+@@ -62,6 +62,12 @@
+ 			<max>100</max>
+ 			<min>0</min>
+ 		</option>
++		<option name="corner_radius" type="int">
++			<_short>Corner radius</_short>
++			<_long>Rounds the two top corners of windows that are not tiled, in pixels.</_long>
++			<default>0</default>
++			<min>0</min>
++		</option>
+ 		<option name="border_size" type="int">
+ 			<_short>Border size</_short>
+ 			<_long>Sets the border size in pixels.</_long>
+diff --git a/plugins/decor/deco-subsurface.cpp b/plugins/decor/deco-subsurface.cpp
+index 7ed56152..78f378ee 100644
+--- a/plugins/decor/deco-subsurface.cpp
++++ b/plugins/decor/deco-subsurface.cpp
+@@ -113,12 +113,14 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
+             (double)size.width, (double)size.height};
+ 
+         bool activated = false;
++        bool rounded   = true;
+         if (auto view = _view.lock())
+         {
+             activated = view->activated;
++            rounded   = !view->toplevel()->current().tiled_edges;
+         }
+ 
+-        theme.render_background(data, geometry, activated);
++        theme.render_background(data, geometry, activated, rounded);
+ 
+         /* Draw title & buttons */
+         auto renderables = layout.get_renderable_areas();
+@@ -127,6 +129,17 @@ class simple_decoration_node_t : public wf::scene::node_t, public wf::pointer_in
+             if (item->get_type() == wf::decor::DECORATION_AREA_TITLE)
+             {
+                 wf::geometry_t title_geometry = item->get_geometry() + origin;
++                if (theme.is_title_centered())
++                {
++                    /* Centered on the window, not on the space the buttons leave */
++                    const double buttons = size.width - 2.0 * current_thickness - title_geometry.width;
++                    if (title_geometry.width > 2 * buttons)
++                    {
++                        title_geometry.x     += buttons;
++                        title_geometry.width -= buttons;
++                    }
++                }
++
+                 update_title(title_geometry.width, title_geometry.height, data.target.scale);
+                 if (title_texture.tex.get_texture() != NULL)
+                 {
+diff --git a/plugins/decor/deco-theme.cpp b/plugins/decor/deco-theme.cpp
+index 87eaa433..a489d6d5 100644
 --- a/plugins/decor/deco-theme.cpp
 +++ b/plugins/decor/deco-theme.cpp
-@@ -112,93 +112,82 @@
+@@ -2,6 +2,8 @@
+ #include <wayfire/core.hpp>
+ #include <wayfire/opengl.hpp>
+ #include <config.h>
++#include <algorithm>
++#include <cmath>
+ 
+ namespace wf
+ {
+@@ -35,6 +37,11 @@ int decoration_theme_t::get_button_padding() const
+     return button_padding;
+ }
+ 
++bool decoration_theme_t::is_title_centered() const
++{
++    return (std::string)title_halign == "center";
++}
++
+ /** @return The available border for resizing */
+ void decoration_theme_t::set_buttons(button_type_t flags)
+ {
+@@ -50,10 +57,48 @@ void decoration_theme_t::set_buttons(button_type_t flags)
+  * @param active Whether to use active or inactive colors
+  */
+ void decoration_theme_t::render_background(const wf::scene::render_instruction_t& data,
+-    wf::geometry_t rectangle, bool active) const
++    wf::geometry_t rectangle, bool active, bool rounded) const
+ {
+     wf::color_t color = active ? active_color : inactive_color;
+-    data.pass->add_rect(color, data.target, rectangle, data.damage);
++    const double radius = rounded ? std::min({(double)corner_radius, rectangle.width / 2,
++        (double)title_height}) : 0.0;
++    if (radius < 1)
++    {
++        data.pass->add_rect(color, data.target, rectangle, data.damage);
++        return;
++    }
++
++    /* Two corner textures, and plain rectangles for everything else. */
++    const int pixels = std::ceil(radius * data.target.scale);
++    if ((corner_pixels != pixels) || !(corner_color == color))
++    {
++        for (int i = 0; i < 2; i++)
++        {
++            auto surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, pixels, pixels);
++            auto cr = cairo_create(surface);
++            cairo_set_source_rgba(cr, color.r, color.g, color.b, color.a);
++            cairo_move_to(cr, i ? 0 : pixels, pixels);
++            cairo_arc(cr, i ? 0 : pixels, pixels, pixels, i ? -M_PI / 2 : -M_PI, i ? 0 : -M_PI / 2);
++            cairo_close_path(cr);
++            cairo_fill(cr);
++            cairo_destroy(cr);
++            corners[i] = wf::owned_texture_t{surface};
++            cairo_surface_destroy(surface);
++        }
++
++        corner_pixels = pixels;
++        corner_color  = color;
++    }
++
++    const double right = rectangle.x + rectangle.width - radius;
++    data.pass->add_texture(corners[0].get_texture(), data.target,
++        wf::geometry_t{rectangle.x, rectangle.y, radius, radius}, data.damage);
++    data.pass->add_texture(corners[1].get_texture(), data.target,
++        wf::geometry_t{right, rectangle.y, radius, radius}, data.damage);
++    data.pass->add_rect(color, data.target, wf::geometry_t{rectangle.x + radius, rectangle.y,
++        rectangle.width - 2 * radius, radius}, data.damage);
++    data.pass->add_rect(color, data.target, wf::geometry_t{rectangle.x, rectangle.y + radius,
++        rectangle.width, rectangle.height - radius}, data.damage);
+ }
+ 
+ /**
+@@ -151,101 +196,60 @@ cairo_surface_t*decoration_theme_t::get_button_surface(button_type_t button,
  
      cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
  
@@ -13,41 +142,42 @@
 -     */
 -    double line  = 0.27;
 -    double hover = 0.27;
-+    // Neutral buttons, not the multicolour traffic-light set. Each action has
-+    // a legible glyph even with colour removed; rose is reserved for close.
-+    color_t base = {0.20, 0.20, 0.20, 0.0};
-+    color_t ink = {0.83, 0.83, 0.83, 0.85};
- 
+-
 -    /** Coloured base on hover/press. Don't compare float to 0 */
-     if (fabs(state.hover_progress) > 1e-3)
+-    if (fabs(state.hover_progress) > 1e-3)
++    // GTK's window buttons with the Renai colours of home/gui-theme.nix: a round
++    // button in a rounded square, both lighter while hovered. The sizes are
++    // libadwaita's: 34, 24 and 8 px for a full-size button.
++    const double u  = state.width / 34.0;
++    const double cx = state.width / 2;
++    const double cy = state.height / 2;
++    const double progress = std::min(1.0, fabs(state.hover_progress));
++    const auto grey = [&] (double normal, double hovered)
      {
-         switch (button)
-         {
-           case BUTTON_CLOSE:
+-        switch (button)
+-        {
+-          case BUTTON_CLOSE:
 -            base = {242.0 / 255.0, 80.0 / 255.0, 86.0 / 255.0, 0.63};
-+            base = {1.0, 0x4d / 255.0, 0x6d / 255.0, 1.0};
-+            ink = {0.047, 0.047, 0.047, 1.0};
-             break;
+-            break;
++        const double c = (normal + (hovered - normal) * progress) / 255.0;
++        cairo_set_source_rgba(cr, c, c, c, 1.0);
++    };
  
-           case BUTTON_TOGGLE_MAXIMIZE:
+-          case BUTTON_TOGGLE_MAXIMIZE:
 -            base = {57.0 / 255.0, 234.0 / 255.0, 73.0 / 255.0, 0.63};
-+            base = {0x6a / 255.0, 0xa8 / 255.0, 1.0, 1.0};
-+            ink = {0.047, 0.047, 0.047, 1.0};
-             break;
- 
-           case BUTTON_MINIMIZE:
+-            break;
+-
+-          case BUTTON_MINIMIZE:
 -            base = {250.0 / 255.0, 198.0 / 255.0, 54.0 / 255.0, 0.63};
-+            base = {0x33 / 255.0, 0x33 / 255.0, 0x33 / 255.0, 1.0};
-+            ink = {0.83, 0.83, 0.83, 1.0};
-             break;
- 
-           default:
-             assert(false);
-         }
+-            break;
+-
+-          default:
+-            assert(false);
+-        }
 -
 -        line *= 2.0;
-     }
- 
+-    }
+-
 -    /** Draw the base */
 -    cairo_set_source_rgba(cr,
 -        base.r + 0.0 * state.hover_progress,
@@ -56,22 +186,15 @@
 -        base.a + hover * state.hover_progress);
 -    cairo_arc(cr, state.width / 2, state.height / 2,
 -        state.width / 2, 0, 2 * M_PI);
-+    const double progress = state.hover_progress;
-+    const double cx = state.width / 2;
-+    const double cy = state.height / 2;
-+    const double radius = state.width * 0.34;
-+
-+    cairo_set_source_rgba(cr, base.r, base.g, base.b, base.a * fabs(progress));
-+    const double corner = state.width * 0.10;
-+    const double x = cx - radius;
-+    const double y = cy - radius;
-+    const double size = 2 * radius;
++    const double corner = 9 * u;
++    const double end    = state.width;
 +    cairo_new_sub_path(cr);
-+    cairo_arc(cr, x + size - corner, y + corner, corner, -M_PI / 2, 0);
-+    cairo_arc(cr, x + size - corner, y + size - corner, corner, 0, M_PI / 2);
-+    cairo_arc(cr, x + corner, y + size - corner, corner, M_PI / 2, M_PI);
-+    cairo_arc(cr, x + corner, y + corner, corner, M_PI, 3 * M_PI / 2);
++    cairo_arc(cr, end - corner, corner, corner, -M_PI / 2, 0);
++    cairo_arc(cr, end - corner, end - corner, corner, 0, M_PI / 2);
++    cairo_arc(cr, corner, end - corner, corner, M_PI / 2, M_PI);
++    cairo_arc(cr, corner, corner, corner, M_PI, 3 * M_PI / 2);
 +    cairo_close_path(cr);
++    grey(0x1b, 0x2e);
      cairo_fill(cr);
  
 -    /** Draw the border */
@@ -82,17 +205,15 @@
 -    double r = state.width / 2 - 0.5 * state.border;
 -    cairo_arc(cr, state.width / 2, state.height / 2, r, 0, 2 * M_PI);
 -    cairo_stroke(cr);
-+    cairo_set_source_rgba(cr, ink.r, ink.g, ink.b, ink.a);
-+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
-+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
++    cairo_arc(cr, cx, cy, 12 * u, 0, 2 * M_PI);
++    grey(0x2c, 0x44);
++    cairo_fill(cr);
  
 -    /** Draw the icon  */
 -    cairo_set_source_rgba(cr, 0.00, 0.00, 0.00, line / 2);
 -    cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
-+    const double left = cx - state.width * 0.16;
-+    const double right = cx + state.width * 0.16;
-+    const double top = cy - state.height * 0.16;
-+    const double bottom = cy + state.height * 0.16;
++    grey(0xd4, 0xf5);
++    cairo_set_line_width(cr, 2 * u);
      switch (button)
      {
        case BUTTON_CLOSE:
@@ -105,12 +226,12 @@
 -            1.0 * state.height / 4.0);
 -        cairo_line_to(cr, 1.0 * state.width / 4.0,
 -            3.0 * state.height / 4.0); // '/' part of x
-+        cairo_set_line_width(cr, std::max(1.4, state.width * 0.035));
-+        cairo_move_to(cr, left, top);
-+        cairo_line_to(cr, right, bottom);
-+        cairo_move_to(cr, right, top);
-+        cairo_line_to(cr, left, bottom);
-         cairo_stroke(cr);
+-        cairo_stroke(cr);
++        cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
++        cairo_move_to(cr, cx - 3 * u, cy - 3 * u);
++        cairo_line_to(cr, cx + 3 * u, cy + 3 * u);
++        cairo_move_to(cr, cx + 3 * u, cy - 3 * u);
++        cairo_line_to(cr, cx - 3 * u, cy + 3 * u);
          break;
  
        case BUTTON_TOGGLE_MAXIMIZE:
@@ -120,9 +241,8 @@
 -            state.width / 4.0, state.height / 4.0, // (x, y)
 -            state.width / 2.0, state.height / 2.0 // w x h
 -        );
-+        cairo_set_line_width(cr, std::max(1.2, state.width * 0.03));
-+        cairo_rectangle(cr, left, top, right - left, bottom - top);
-         cairo_stroke(cr);
+-        cairo_stroke(cr);
++        cairo_rectangle(cr, cx - 3 * u, cy - 3 * u, 6 * u, 6 * u);
          break;
  
        case BUTTON_MINIMIZE:
@@ -131,17 +251,62 @@
 -            state.height / 2.0);
 -        cairo_line_to(cr, 3.0 * state.width / 4.0,
 -            state.height / 2.0);
-+        cairo_set_line_width(cr, std::max(1.4, state.width * 0.035));
-+        cairo_move_to(cr, left, cy);
-+        cairo_line_to(cr, right, cy);
-         cairo_stroke(cr);
+-        cairo_stroke(cr);
++        cairo_move_to(cr, cx - 4 * u, cy + 3 * u);
++        cairo_line_to(cr, cx + 4 * u, cy + 3 * u);
          break;
  
-@@ -206,7 +195,6 @@
+       default:
          assert(false);
      }
  
 -    cairo_fill(cr);
++    cairo_stroke(cr);
      cairo_destroy(cr);
  
      return button_surface;
+diff --git a/plugins/decor/deco-theme.hpp b/plugins/decor/deco-theme.hpp
+index 487068aa..6d4985d8 100644
+--- a/plugins/decor/deco-theme.hpp
++++ b/plugins/decor/deco-theme.hpp
+@@ -1,6 +1,7 @@
+ #pragma once
+ #include <wayfire/render-manager.hpp>
+ #include <wayfire/scene-render.hpp>
++#include <wayfire/plugins/common/cairo-util.hpp>
+ #include "deco-button.hpp"
+ 
+ namespace wf
+@@ -25,6 +26,8 @@ class decoration_theme_t
+     double get_button_scale() const;
+     /** @return The vertical padding for buttons */
+     int get_button_padding() const;
++    /** @return Whether the title is horizontally centered */
++    bool is_title_centered() const;
+     /** Set the flags for buttons */
+     void set_buttons(button_type_t flags);
+     button_type_t button_flags;
+@@ -35,9 +38,10 @@ class decoration_theme_t
+      * @param data The render data (pass, target, damage)
+      * @param rectangle The rectangle to redraw.
+      * @param active Whether to use active or inactive colors
++     * @param rounded Whether to round the two top corners
+      */
+     void render_background(const wf::scene::render_instruction_t& data,
+-        wf::geometry_t rectangle, bool active) const;
++        wf::geometry_t rectangle, bool active, bool rounded) const;
+ 
+     /**
+      * Render the given text on a cairo_surface_t with the given size.
+@@ -80,6 +84,11 @@ class decoration_theme_t
+     wf::option_wrapper_t<wf::color_t> inactive_color{"decoration/inactive_color"};
+     wf::option_wrapper_t<std::string> title_halign{"decoration/title_halign"};
+     wf::option_wrapper_t<std::string> title_valign{"decoration/title_valign"};
++    wf::option_wrapper_t<int> corner_radius{"decoration/corner_radius"};
++
++    mutable wf::owned_texture_t corners[2];
++    mutable int corner_pixels = 0;
++    mutable wf::color_t corner_color;
+ };
+ }
+ }

@@ -1,18 +1,18 @@
 diff --git a/metadata/meson.build b/metadata/meson.build
-index e822960..7692214 100644
+index e25fb0c6..c9416228 100644
 --- a/metadata/meson.build
 +++ b/metadata/meson.build
-@@ -8,6 +8,7 @@ install_data('cube.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
+@@ -9,6 +9,7 @@ install_data('cube.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
  install_data('decoration.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
  install_data('expo.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
  install_data('ext-toplevel.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
 +install_data('toplevel-capture.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
+ install_data('ext-workspace.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
  install_data('extra-gestures.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
  install_data('fast-switcher.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
- install_data('foreign-toplevel.xml', install_dir: conf_data.get('PLUGIN_XML_DIR'))
 diff --git a/metadata/toplevel-capture.xml b/metadata/toplevel-capture.xml
 new file mode 100644
-index 0000000..dc4b44e
+index 00000000..dc4b44e8
 --- /dev/null
 +++ b/metadata/toplevel-capture.xml
 @@ -0,0 +1,15 @@
@@ -32,7 +32,7 @@ index 0000000..dc4b44e
 +	</plugin>
 +</wayfire>
 diff --git a/plugins/protocols/ext-toplevel.cpp b/plugins/protocols/ext-toplevel.cpp
-index 1861846..9f61882 100644
+index 18618460..9f618822 100644
 --- a/plugins/protocols/ext-toplevel.cpp
 +++ b/plugins/protocols/ext-toplevel.cpp
 @@ -22,14 +22,22 @@ extern "C"
@@ -49,16 +49,16 @@ index 1861846..9f61882 100644
 +    std::string title;
 +    std::string app_id;
 +};
-+
+ 
+-    // Update the state
+-    state->title  = strdup(title_buffer.c_str());
+-    state->app_id = strdup(appid_buffer.c_str());
 +void get_state(wayfire_view view, toplevel_state_strings& strings,
 +    struct wlr_ext_foreign_toplevel_handle_v1_state *state)
 +{
 +    strings.title  = view->get_title();
 +    strings.app_id = get_app_id(view);
- 
--    // Update the state
--    state->title  = strdup(title_buffer.c_str());
--    state->app_id = strdup(appid_buffer.c_str());
++
 +    state->title  = strings.title.c_str();
 +    state->app_id = strings.app_id.c_str();
  }
@@ -87,20 +87,20 @@ index 1861846..9f61882 100644
              auto handle = wlr_ext_foreign_toplevel_handle_v1_create(toplevel_manager, &new_state);
              if (!handle)
 diff --git a/plugins/protocols/meson.build b/plugins/protocols/meson.build
-index c2c4299..c0fca98 100644
+index 9b83209b..fe909630 100644
 --- a/plugins/protocols/meson.build
 +++ b/plugins/protocols/meson.build
 @@ -1,6 +1,6 @@
  protocol_plugins = [
    'ext-toplevel', 'foreign-toplevel', 'gtk-shell', 'wayfire-shell', 'xdg-activation', 'shortcuts-inhibit',
--  'input-method-v1', 'session-lock', 'security-context-v1', 'kde-appmenu',
-+  'input-method-v1', 'session-lock', 'security-context-v1', 'kde-appmenu', 'toplevel-capture',
+-  'input-method-v1', 'session-lock', 'security-context-v1', 'kde-appmenu', 'ext-workspace',
++  'input-method-v1', 'session-lock', 'security-context-v1', 'kde-appmenu', 'ext-workspace', 'toplevel-capture',
  ]
  
  all_include_dirs = [wayfire_api_inc, wayfire_conf_inc, plugins_common_inc, ipc_include_dirs]
 diff --git a/plugins/protocols/toplevel-capture.cpp b/plugins/protocols/toplevel-capture.cpp
 new file mode 100644
-index 0000000..69c22e3
+index 00000000..69c22e32
 --- /dev/null
 +++ b/plugins/protocols/toplevel-capture.cpp
 @@ -0,0 +1,470 @@
