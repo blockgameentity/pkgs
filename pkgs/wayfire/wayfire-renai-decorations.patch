@@ -1,8 +1,8 @@
 diff --git a/metadata/decoration.xml b/metadata/decoration.xml
-index 7a5f0245..ceea0948 100644
+index 7a5f0245..93fa8c7e 100644
 --- a/metadata/decoration.xml
 +++ b/metadata/decoration.xml
-@@ -62,6 +62,12 @@
+@@ -62,6 +62,17 @@
  			<max>100</max>
  			<min>0</min>
  		</option>
@@ -11,6 +11,11 @@ index 7a5f0245..ceea0948 100644
 +			<_long>Rounds the two top corners of windows that are not tiled, in pixels.</_long>
 +			<default>0</default>
 +			<min>0</min>
++		</option>
++		<option name="outline_color" type="color">
++			<_short>Outline color</_short>
++			<_long>A line of one pixel around windows with rounded corners.</_long>
++			<default>#00000000</default>
 +		</option>
  		<option name="border_size" type="int">
  			<_short>Border size</_short>
@@ -54,7 +59,7 @@ index 7ed56152..78f378ee 100644
                  if (title_texture.tex.get_texture() != NULL)
                  {
 diff --git a/plugins/decor/deco-theme.cpp b/plugins/decor/deco-theme.cpp
-index 87eaa433..a489d6d5 100644
+index 87eaa433..0aff6fc7 100644
 --- a/plugins/decor/deco-theme.cpp
 +++ b/plugins/decor/deco-theme.cpp
 @@ -2,6 +2,8 @@
@@ -78,7 +83,7 @@ index 87eaa433..a489d6d5 100644
  /** @return The available border for resizing */
  void decoration_theme_t::set_buttons(button_type_t flags)
  {
-@@ -50,10 +57,48 @@ void decoration_theme_t::set_buttons(button_type_t flags)
+@@ -50,10 +57,72 @@ void decoration_theme_t::set_buttons(button_type_t flags)
   * @param active Whether to use active or inactive colors
   */
  void decoration_theme_t::render_background(const wf::scene::render_instruction_t& data,
@@ -95,9 +100,11 @@ index 87eaa433..a489d6d5 100644
 +        return;
 +    }
 +
++    const wf::color_t line = outline_color;
++
 +    /* Two corner textures, and plain rectangles for everything else. */
 +    const int pixels = std::ceil(radius * data.target.scale);
-+    if ((corner_pixels != pixels) || !(corner_color == color))
++    if ((corner_pixels != pixels) || !(corner_color == color) || !(corner_line == line))
 +    {
 +        for (int i = 0; i < 2; i++)
 +        {
@@ -108,6 +115,12 @@ index 87eaa433..a489d6d5 100644
 +            cairo_arc(cr, i ? 0 : pixels, pixels, pixels, i ? -M_PI / 2 : -M_PI, i ? 0 : -M_PI / 2);
 +            cairo_close_path(cr);
 +            cairo_fill(cr);
++            const double width = pixels / radius;
++            cairo_set_line_width(cr, width);
++            cairo_set_source_rgba(cr, line.r, line.g, line.b, line.a);
++            cairo_arc(cr, i ? 0 : pixels, pixels, pixels - width / 2,
++                i ? -M_PI / 2 : -M_PI, i ? 0 : -M_PI / 2);
++            cairo_stroke(cr);
 +            cairo_destroy(cr);
 +            corners[i] = wf::owned_texture_t{surface};
 +            cairo_surface_destroy(surface);
@@ -115,6 +128,7 @@ index 87eaa433..a489d6d5 100644
 +
 +        corner_pixels = pixels;
 +        corner_color  = color;
++        corner_line   = line;
 +    }
 +
 +    const double right = rectangle.x + rectangle.width - radius;
@@ -126,10 +140,25 @@ index 87eaa433..a489d6d5 100644
 +        rectangle.width - 2 * radius, radius}, data.damage);
 +    data.pass->add_rect(color, data.target, wf::geometry_t{rectangle.x, rectangle.y + radius,
 +        rectangle.width, rectangle.height - radius}, data.damage);
++
++    if ((line.a > 0) && (border_size > 0))
++    {
++        const double bottom = rectangle.y + rectangle.height;
++        /* Rectangles take premultiplied colors, cairo does not */
++        const wf::color_t blended{line.r * line.a, line.g * line.a, line.b * line.a, line.a};
++        data.pass->add_rect(blended, data.target, wf::geometry_t{rectangle.x + radius, rectangle.y,
++            rectangle.width - 2 * radius, 1}, data.damage);
++        data.pass->add_rect(blended, data.target, wf::geometry_t{rectangle.x, rectangle.y + radius,
++            1, rectangle.height - radius - 1}, data.damage);
++        data.pass->add_rect(blended, data.target, wf::geometry_t{rectangle.x + rectangle.width - 1,
++            rectangle.y + radius, 1, rectangle.height - radius - 1}, data.damage);
++        data.pass->add_rect(blended, data.target, wf::geometry_t{rectangle.x, bottom - 1,
++            rectangle.width, 1}, data.damage);
++    }
  }
  
  /**
-@@ -151,101 +196,60 @@ cairo_surface_t*decoration_theme_t::get_button_surface(button_type_t button,
+@@ -151,101 +220,60 @@ cairo_surface_t*decoration_theme_t::get_button_surface(button_type_t button,
  
      cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
  
@@ -266,7 +295,7 @@ index 87eaa433..a489d6d5 100644
  
      return button_surface;
 diff --git a/plugins/decor/deco-theme.hpp b/plugins/decor/deco-theme.hpp
-index 487068aa..6d4985d8 100644
+index 487068aa..5b8daa52 100644
 --- a/plugins/decor/deco-theme.hpp
 +++ b/plugins/decor/deco-theme.hpp
 @@ -1,6 +1,7 @@
@@ -298,15 +327,17 @@ index 487068aa..6d4985d8 100644
  
      /**
       * Render the given text on a cairo_surface_t with the given size.
-@@ -80,6 +84,11 @@ class decoration_theme_t
+@@ -80,6 +84,13 @@ class decoration_theme_t
      wf::option_wrapper_t<wf::color_t> inactive_color{"decoration/inactive_color"};
      wf::option_wrapper_t<std::string> title_halign{"decoration/title_halign"};
      wf::option_wrapper_t<std::string> title_valign{"decoration/title_valign"};
 +    wf::option_wrapper_t<int> corner_radius{"decoration/corner_radius"};
++    wf::option_wrapper_t<wf::color_t> outline_color{"decoration/outline_color"};
 +
 +    mutable wf::owned_texture_t corners[2];
 +    mutable int corner_pixels = 0;
 +    mutable wf::color_t corner_color;
++    mutable wf::color_t corner_line;
  };
  }
  }
