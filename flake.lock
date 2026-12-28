@@ -20,6 +20,91 @@
         "type": "github"
       }
     },
+    "bloody": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay"
+      },
+      "locked": {
+        "lastModified": 1798461320,
+        "narHash": "sha256-oQX8liY6nE4Y2hUC4E5UA/NvET/USeJc1CIq2SJzaxA=",
+        "owner": "blockgameentity",
+        "repo": "Bloody",
+        "rev": "50c2b47a1fbeec5d07c320bb63e5ab7a41bfc040",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "Bloody",
+        "type": "github"
+      }
+    },
+    "crane": {
+      "locked": {
+        "lastModified": 1797626930,
+        "narHash": "sha256-nyuiKlVSUR0uSPxoChkjRiOyr9zib9OAqIDFeCLYntU=",
+        "owner": "ipetkov",
+        "repo": "crane",
+        "rev": "d34be037e76a38deabf3b0e5605781e667f806f0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ipetkov",
+        "repo": "crane",
+        "type": "github"
+      }
+    },
+    "desmonika": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797933148,
+        "narHash": "sha256-H+z9K0pyruIaIP9dIUa9DRKGCLG1Q/61c2FpYGTjgvM=",
+        "owner": "blockgameentity",
+        "repo": "desmonika",
+        "rev": "709930175907322b6a3e3f81155203ee099d756f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "desmonika",
+        "type": "github"
+      }
+    },
+    "flake-compat": {
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "edolstra",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
     "hub": {
       "inputs": {
         "nixpkgs": [
@@ -45,7 +130,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "rust-overlay": "rust-overlay"
+        "rust-overlay": "rust-overlay_2"
       },
       "locked": {
         "lastModified": 1798361429,
@@ -58,6 +143,70 @@
       "original": {
         "owner": "desicebreak",
         "repo": "icebreak",
+        "type": "github"
+      }
+    },
+    "ironbar": {
+      "inputs": {
+        "crane": [
+          "mirrordweller",
+          "crane"
+        ],
+        "flake-compat": "flake-compat",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796951794,
+        "narHash": "sha256-7EdRRjc6At60qikkeQS1MdsteAeiVJY/2gQU9r+4Jog=",
+        "owner": "blockgameentity",
+        "repo": "ironbar",
+        "rev": "4376e30032597cb868abb51e6f681ef593068b9e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "ironbar",
+        "type": "github"
+      }
+    },
+    "mirrordweller": {
+      "inputs": {
+        "crane": "crane",
+        "flake-utils": "flake-utils",
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": "rust-overlay_3"
+      },
+      "locked": {
+        "lastModified": 1798433637,
+        "narHash": "sha256-a4BNZEe3ogTeCwHncChkcDttdyWia0CBJirLlTTnKBk=",
+        "owner": "blockgameentity",
+        "repo": "mirrordweller",
+        "rev": "6c1b154d6b459c7789ed0680afb11ae7d1e0b29e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "mirrordweller",
+        "type": "github"
+      }
+    },
+    "monado": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798381150,
+        "narHash": "sha256-jFs3IsXp8YUF5RIGdDAvX9U7y5Ow1aLGIfuW1km7HvM=",
+        "owner": "blockgameentity",
+        "repo": "monado",
+        "rev": "6eb95fe360184f9667e230123cc13c4e3bc1c102",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "monado",
         "type": "github"
       }
     },
@@ -80,12 +229,39 @@
     "root": {
       "inputs": {
         "ame": "ame",
+        "bloody": "bloody",
+        "desmonika": "desmonika",
         "hub": "hub",
         "icebreak": "icebreak",
-        "nixpkgs": "nixpkgs"
+        "ironbar": "ironbar",
+        "mirrordweller": "mirrordweller",
+        "monado": "monado",
+        "nixpkgs": "nixpkgs",
+        "xrizer": "xrizer"
       }
     },
     "rust-overlay": {
+      "inputs": {
+        "nixpkgs": [
+          "bloody",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795860178,
+        "narHash": "sha256-ohgonNy3+RvquNpQVDOiI7lanO246mw1qZ/RaBIXUFE=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "f88aa8dea8f4136a0897fd7baddb3a07481f29f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_2": {
       "inputs": {
         "nixpkgs": [
           "icebreak",
@@ -103,6 +279,58 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "rust-overlay_3": {
+      "inputs": {
+        "nixpkgs": [
+          "mirrordweller",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796466421,
+        "narHash": "sha256-INKS/ZtvjXLYYer6IiYuZWTOlThOO5mYU5YprZkA4jc=",
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "rev": "3c1261f35bbe790053bfd44c4878ff968f70842e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "oxalica",
+        "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "systems": {
+      "locked": {
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "xrizer": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798381727,
+        "narHash": "sha256-bmMR2bizUPUDu5PiIpgSibHTlsbgVDtjKmbwXwyvomU=",
+        "owner": "blockgameentity",
+        "repo": "xrizer",
+        "rev": "37f0e097c3dd8879070c83b3de6ce13cc00e79e1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "blockgameentity",
+        "repo": "xrizer",
         "type": "github"
       }
     }

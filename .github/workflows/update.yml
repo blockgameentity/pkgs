@@ -4,10 +4,11 @@ name: update
 # runner first and lands only if that passes: one that fails is left out (and
 # the run fails, so GitHub says so), the others still land.
 #
-#   every 15 min  hub and ame (our own repos) as soon as they move. A cheap
+#   every 15 min  hub, ame and desmonika (our own repos) as soon as they move. A cheap
 #                 `git ls-remote` first; Nix runs only when one has moved.
-#   daily         icebreak (desicebreak/icebreak; a long build, so once a day
-#                 rather than on every push), every other flake input
+#   daily         icebreak, mirrordweller, ironbar, bloody, monado and xrizer (longer
+#                 builds, so once a day rather than on every push), every
+#                 other flake input
 #                 (nixpkgs too), then the packages that
 #                 follow upstream releases via nix-update (which also
 #                 recomputes their dependency hashes). Not tracked: wayfire
@@ -18,12 +19,12 @@ name: update
 
 on:
   schedule:
-    - cron: "*/15 * * * *"  # own: hub, ame
+    - cron: "*/15 * * * *"  # own: hub, ame, desmonika
     - cron: "17 4 * * *"    # all: daily 04:17 UTC
   workflow_dispatch:
     inputs:
       scope:
-        description: "own (hub, ame) or all (every input and nix-update)"
+        description: "own (hub, ame, desmonika) or all (every input and nix-update)"
         type: choice
         options: [own, all]
         default: own
@@ -38,7 +39,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     env:
       SCOPE: >-
         ${{ (github.event.schedule == '17 4 * * *' || inputs.scope == 'all')
@@ -53,7 +54,7 @@ jobs:
         run: |
           if [ "$SCOPE" = all ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           go=false
-          for input in hub ame; do
+          for input in hub ame desmonika; do
             node=$(jq -r --arg i "$input" '.nodes.root.inputs[$i]' flake.lock)
             read -r owner repo rev < <(jq -r --arg n "$node" \
               '.nodes[$n].locked | "\(.owner) \(.repo) \(.rev)"' flake.lock)
@@ -89,10 +90,10 @@ jobs:
               | jq -r '.[] | ".#packages.x86_64-linux." + .'
           }
 
-          # Our own repos: one commit each, with the package built. Icebreak only
-          # in the daily run: its build is long, and it moves many times a day.
-          own=(hub ame)
-          [ "$SCOPE" = all ] && own+=(icebreak)
+          # Our own repos: one commit each, with the package built. The longer
+          # builds only in the daily run: some move many times a day.
+          own=(hub ame desmonika)
+          [ "$SCOPE" = all ] && own+=(icebreak mirrordweller ironbar bloody monado xrizer)
           for input in "${own[@]}"; do
             old=$(rev "$input")
             nix flake update "$input"
@@ -146,7 +147,6 @@ jobs:
               git commit -q -m "$attr: $old -> $new"
             done <<'EOF'
           limusic - -
-          vrcx-0 - -
           alcom unstable gui-v(.*)
           EOF
           fi

@@ -27,6 +27,36 @@
       url = "github:desicebreak/icebreak";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # Mirrordweller, the VRChat companion: its own repo, built from its
+    # nix/package.nix with the latest stable Rust.
+    mirrordweller = {
+      url = "github:blockgameentity/mirrordweller";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    # Our fork of the Ironbar status bar.
+    ironbar = {
+      url = "github:blockgameentity/ironbar";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.crane.follows = "mirrordweller/crane";
+    };
+    # Bloody, the Xbox Series compatibility layer, with its own Blood compiler.
+    bloody = {
+      url = "github:blockgameentity/Bloody";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    desmonika = {
+      url = "github:blockgameentity/desmonika";
+      flake = false;
+    };
+    # Our forks of the VR runtime and its OpenVR layer (`desu` branches).
+    monado = {
+      url = "github:blockgameentity/monado";
+      flake = false;
+    };
+    xrizer = {
+      url = "github:blockgameentity/xrizer";
+      flake = false;
+    };
   };
 
   outputs =
@@ -36,9 +66,22 @@
       ame,
       hub,
       icebreak,
+      mirrordweller,
+      ironbar,
+      bloody,
+      desmonika,
+      monado,
+      xrizer,
     }:
     let
       inherit (nixpkgs) lib;
+      # 20261228... -> 2026-12-28
+      day =
+        input:
+        let
+          d = input.lastModifiedDate;
+        in
+        "${builtins.substring 0 4 d}-${builtins.substring 4 2 d}-${builtins.substring 6 2 d}";
       systems = [
         "x86_64-linux"
         "aarch64-darwin"
@@ -62,13 +105,57 @@
         icebreak = import "${icebreak}/nix/package.nix" {
           pkgs = pkgs.extend icebreak.inputs.rust-overlay.overlays.default;
           commit = icebreak.rev;
-          date =
-            let
-              d = icebreak.lastModifiedDate;
-            in
-            "${builtins.substring 0 4 d}-${builtins.substring 4 2 d}-${builtins.substring 6 2 d}";
+          date = day icebreak;
         };
-        vrcx-0 = pkgs.callPackage ./pkgs/vrcx-0/package.nix { };
+        mirrordweller =
+          let
+            rust = pkgs.extend mirrordweller.inputs.rust-overlay.overlays.default;
+          in
+          pkgs.callPackage ./pkgs/mirrordweller/package.nix {
+            src = mirrordweller;
+            app = import "${mirrordweller}/nix/package.nix" {
+              pkgs = rust;
+              craneLib = (mirrordweller.inputs.crane.mkLib rust).overrideToolchain rust.rust-bin.stable.latest.minimal;
+            };
+          };
+        ironbar =
+          (pkgs.callPackage "${ironbar}/nix/package.nix" {
+            version = (lib.importTOML "${ironbar}/Cargo.toml").workspace.package.version;
+            craneLib = ironbar.inputs.crane.mkLib pkgs;
+          }).overrideAttrs
+            (old: {
+              meta = old.meta // {
+                homepage = "https://github.com/blockgameentity/ironbar";
+              };
+            });
+        bloody =
+          let
+            rust = (pkgs.extend bloody.inputs.rust-overlay.overlays.default).rust-bin.selectLatestNightlyWith (
+              toolchain: toolchain.minimal
+            );
+          in
+          pkgs.callPackage ./pkgs/bloody/package.nix {
+            src = bloody;
+            version = "0-unstable-${day bloody}";
+            rustPlatform = pkgs.makeRustPlatform {
+              cargo = rust;
+              rustc = rust;
+            };
+          };
+        desmonika = (pkgs.callPackage "${desmonika}/package.nix" { }).overrideAttrs (old: {
+          meta = old.meta // {
+            description = "GitHub App that triages issues and runs disposable Actions runners";
+            homepage = "https://github.com/blockgameentity/desmonika";
+          };
+        });
+        monado = pkgs.callPackage ./pkgs/monado/package.nix {
+          src = monado;
+          version = "25.1.0-unstable-${day monado}";
+        };
+        xrizer = pkgs.callPackage ./pkgs/xrizer/package.nix {
+          src = xrizer;
+          version = "0-unstable-${day xrizer}";
+        };
         wayfire = pkgs.callPackage ./pkgs/wayfire/package.nix { };
       };
       forAll = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
