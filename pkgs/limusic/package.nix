@@ -53,6 +53,10 @@ in
   appimageTools.wrapType2 {
     inherit pname version src meta;
 
+    # Since 2.0 the AppImage bundles no libraries and expects libmpv.so.2 from
+    # the system.
+    extraPkgs = pkgs: [ pkgs.mpv-unwrapped ];
+
     extraInstallCommands = ''
       desktop=$(find ${contents} -maxdepth 1 -name '*.desktop' | head -n1)
       install -Dm444 "$desktop" $out/share/applications/${pname}.desktop
