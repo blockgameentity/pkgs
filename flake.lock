@@ -181,11 +181,11 @@
         "rust-overlay": "rust-overlay_3"
       },
       "locked": {
-        "lastModified": 1798433637,
-        "narHash": "sha256-a4BNZEe3ogTeCwHncChkcDttdyWia0CBJirLlTTnKBk=",
+        "lastModified": 1798673497,
+        "narHash": "sha256-6XBDLu/qGcBuVsI3GF0wYtW7X5IzrmagbVsPja8PedI=",
         "owner": "blockgameentity",
         "repo": "mirrordweller",
-        "rev": "6c1b154d6b459c7789ed0680afb11ae7d1e0b29e",
+        "rev": "3308ec41694e84bd9462a7e6d500062f6f9f19a0",
         "type": "github"
       },
       "original": {
