@@ -28,11 +28,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1798618041,
-        "narHash": "sha256-npnD73knCK0GECJ1TejJ8Q66/F+VJ5XHdV9jQHaxie0=",
+        "lastModified": 1798642619,
+        "narHash": "sha256-jTTTD4NRn2flR0lcOXmlX9vPneiOxBovwDOUxidd1RI=",
         "owner": "blockgameentity",
         "repo": "Bloody",
-        "rev": "4a9266e6a9dd7262004d4dc169b7a7aeb16e3e68",
+        "rev": "cc7e1e2c150af26bbaa38d458cdc268d894c1dd7",
         "type": "github"
       },
       "original": {
